@@ -4,7 +4,7 @@
 
 ## 能做什么
 
-- 浏览器登录（NodeLoc / FreeDNS OAuth）：插件拉起独立的临时 Chromium，登录完成后通过 CDP 读取面板 Cookie 并自动关闭
+- 浏览器登录（NodeLoc / FreeDNS OAuth）：在系统默认浏览器打开登录页，再粘贴网页 Cookie
 - 网页 Cookie 登录：直接粘贴 DevTools 里的 Cookie
 - API Key 登录：只用于模型调用，无法查询余额
 - 登录后自动读取 / 创建账号的 API Key，并从 `/api/me` 取得该账号专属的网关地址
@@ -22,16 +22,14 @@ magpie plugin add ./nunloc
 或使用 GitHub 仓库地址：
 
 ```text
-hooweiwei/magpie-nunloc-auth
+hooweiwei/magpie-plugin-nun-loc
 ```
 
 ## 登录方式
 
 ### 1. 浏览器登录
 
-点击「NunLoc 浏览器登录」，在弹出的独立浏览器窗口中完成 NodeLoc 或 FreeDNS 授权。插件检测到面板会话后会自动读取 Cookie、创建/读取 API Key，并关闭窗口。
-
-浏览器使用独立临时 `--user-data-dir`，不会读写你日常浏览器的配置。插件会自动寻找 Chrome / Edge / Chromium / Brave 等 Chromium 内核浏览器，也会探测 Playwright 缓存里的 Chrome for Testing。
+点击「NunLoc 浏览器登录」，插件会在系统默认浏览器中打开 `https://nun.loc.cc`。完成 NodeLoc / FreeDNS 授权后，按下一节的方法复制 Cookie 并粘贴回来，插件会自动读取或创建 API Key。
 
 ### 2. 网页 Cookie 登录
 
@@ -57,7 +55,7 @@ hooweiwei/magpie-nunloc-auth
 - 面板：`https://nun.loc.cc`（Cookie 会话）
 - 网关：OpenAI 兼容接口，地址由面板下发，不同账号路径不同
 - 网页会话过期后，插件会提示重新登录；有 Cookie 时会在刷新时自动续期
-- 零运行时依赖，仅使用 Node/Bun 内置模块与 `fetch` / `WebSocket`
+- 零运行时依赖，仅使用 Node/Bun 内置模块与 `fetch`
 
 ## 开发
 

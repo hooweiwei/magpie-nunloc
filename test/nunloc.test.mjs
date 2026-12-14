@@ -46,7 +46,7 @@ test("manifest and exports satisfy the Magpie plugin contract", () => {
   assert.match(pkg.magpie.icon, /^data:image\/svg\+xml;base64,/)
   assert.ok(pkg.magpie.summary.zh.length > 0)
   assert.ok(pkg.magpie.summary.en.length > 0)
-  assert.ok(pkg.files.includes("browser.mjs"))
+  assert.ok(pkg.files.includes("index.mjs"))
 
   const exportedFns = [...new Set(Object.values(mod).filter((v) => typeof v === "function"))]
   assert.deepEqual(exportedFns, [NunLocPlugin])

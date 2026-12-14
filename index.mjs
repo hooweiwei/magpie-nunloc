@@ -1,14 +1,12 @@
 // NunLoc（nun.loc.cc）中转站 · Magpie 提供商插件
 //
 // 登录方式：
-//   1. 浏览器登录（独立 Chromium + CDP 读取面板 Cookie，支持 NodeLoc / FreeDNS OAuth）
+//   1. 浏览器登录（在系统默认浏览器打开，再粘贴网页 Cookie）
 //   2. 粘贴网页 Cookie
 //   3. API Key（仅接口调用）
 //
 // 面板：https://nun.loc.cc（Cookie 会话）
 // 网关：https://api.nun.loc.cc/<账号路径>/v1（OpenAI 兼容，地址由 /api/me 的 site.base_url 给出）
-
-import { openBrowserSession } from "./browser.mjs"
 
 const PROVIDER = "nunloc"
 const PANEL_SITE = "https://nun.loc.cc"
@@ -99,23 +97,6 @@ function cookiesFromResponse(res) {
   return pairs.join("; ")
 }
 
-function cookieHeader(cookies) {
-  const now = Date.now() / 1000
-  return (Array.isArray(cookies) ? cookies : [])
-    .filter((cookie) => {
-      const domain = String(cookie?.domain || "").replace(/^\./, "")
-      const expires = Number(cookie?.expires)
-      return (
-        cookie?.name &&
-        typeof cookie.value === "string" &&
-        domain.endsWith("nun.loc.cc") &&
-        (!Number.isFinite(expires) || expires <= 0 || expires > now)
-      )
-    })
-    .map((cookie) => `${cookie.name}=${cookie.value}`)
-    .join("; ")
-}
-
 function normalizeMe(data) {
   const me = data && typeof data === "object" ? data : {}
   const user = me.user && typeof me.user === "object" ? me.user : {}
@@ -169,37 +150,6 @@ async function panelRequest(
     error: res.ok ? "" : str(data?.error) || `HTTP ${res.status}`,
     setCookies: cookiesFromResponse(res),
   }
-}
-
-function sleep(ms, signal) {
-  return new Promise((resolve) => {
-    if (signal?.aborted) return resolve()
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort)
-      resolve()
-    }, ms)
-    const onAbort = () => {
-      clearTimeout(timer)
-      resolve()
-    }
-    signal?.addEventListener("abort", onAbort, { once: true })
-  })
-}
-
-async function waitForPanelSession(session, signal, timeoutMs = 5 * 60 * 1000) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline && !signal?.aborted) {
-    const cookies = await session.cookies().catch(() => [])
-    const cookie = cookieHeader(cookies)
-    if (cookie) {
-      const res = await panelRequest("/api/me", { cookie, signal }).catch(() => null)
-      if (res?.ok && res.data?.user) {
-        return { cookie: mergeCookies(cookie, res.setCookies), me: res.data }
-      }
-    }
-    await sleep(1000, signal)
-  }
-  return null
 }
 
 function modelEntry(id, row = {}) {
@@ -275,6 +225,34 @@ export const NunLocPlugin = async (input) => {
     }
   }
 
+  function cookieCodeFlow({ url, instructions, signal }) {
+    return {
+      url,
+      ...(url ? {} : { opened: true }),
+      instructions,
+      method: "code",
+      callback: async (code, meta, argSignal) => {
+        const innerSignal = argSignal || meta?.signal || signal
+        const cookie = cookieFromInput(code)
+        if (!cookie) {
+          return {
+            type: "failed",
+            error: "没有识别到 Cookie，请粘贴 name=value 形式的整段 Cookie。",
+          }
+        }
+        const res = await panelRequest("/api/me", { cookie, signal: innerSignal })
+        if (!res.ok || !res.data?.user) {
+          return { type: "failed", error: `Cookie 无效或已过期：${res.error || "未登录"}` }
+        }
+        return await finishSignIn({
+          me: res.data,
+          cookie: mergeCookies(cookie, res.setCookies),
+          signal: innerSignal,
+        })
+      },
+    }
+  }
+
   return {
     config: async (cfg) => {
       cfg.provider ??= {}
@@ -298,78 +276,25 @@ export const NunLocPlugin = async (input) => {
         {
           type: "oauth",
           label: "NunLoc 浏览器登录（NodeLoc / FreeDNS）",
-          authorize: async (_inputs, ctx) => {
-            const signal = ctx?.signal
-            let session
-            try {
-              session = await openBrowserSession(`${PANEL_SITE}/auth/nodeloc`, {
-                targetPrefix: [`${PANEL_SITE}/`, "https://www.nun.loc.cc/"],
-              })
-            } catch (error) {
-              return { type: "failed", error: String(error?.message ?? error).slice(0, 500) }
-            }
-            return {
-              url: "",
-              opened: true,
+          authorize: async (_inputs, ctx) =>
+            cookieCodeFlow({
+              url: PANEL_SITE,
               instructions:
-                "请在弹出的浏览器窗口中完成 NodeLoc / FreeDNS 登录。登录成功后插件会自动读取会话并关闭窗口。",
-              method: "auto",
-              callback: async (_code, meta, argSignal) => {
-                const innerSignal = argSignal || meta?.signal || signal
-                try {
-                  const found = await waitForPanelSession(session, innerSignal)
-                  if (!found) {
-                    return {
-                      type: "failed",
-                      error: innerSignal?.aborted
-                        ? "登录已取消"
-                        : "登录超时，请重新发起浏览器登录",
-                    }
-                  }
-                  return await finishSignIn({
-                    me: found.me,
-                    cookie: found.cookie,
-                    signal: innerSignal,
-                  })
-                } catch (error) {
-                  return { type: "failed", error: String(error?.message ?? error).slice(0, 500) }
-                } finally {
-                  await session.close()
-                }
-              },
-            }
-          },
+                "已在默认浏览器打开 NunLoc 面板。登录后按 F12 → Network → 任意 nun.loc.cc 请求 → Request Headers → Cookie，复制整段粘贴到下面。",
+              signal: ctx?.signal,
+            }),
         },
 
         {
           type: "oauth",
           label: "NunLoc 网页 Cookie 登录",
-          authorize: async (_inputs, ctx) => {
-            const signal = ctx?.signal
-            return {
+          authorize: async (_inputs, ctx) =>
+            cookieCodeFlow({
               url: "",
-              opened: true,
               instructions:
                 "在浏览器中登录 nun.loc.cc 后，开发者工具 → Network → 任意 nun.loc.cc 请求 → Request Headers → Cookie，复制整段粘贴到这里。",
-              method: "code",
-              callback: async (code, meta, argSignal) => {
-                const innerSignal = argSignal || meta?.signal || signal
-                const cookie = cookieFromInput(code)
-                if (!cookie) {
-                  return { type: "failed", error: "没有识别到 Cookie，请粘贴 name=value 形式的整段 Cookie。" }
-                }
-                const res = await panelRequest("/api/me", { cookie, signal: innerSignal })
-                if (!res.ok || !res.data?.user) {
-                  return { type: "failed", error: `Cookie 无效或已过期：${res.error || "未登录"}` }
-                }
-                return await finishSignIn({
-                  me: res.data,
-                  cookie: mergeCookies(cookie, res.setCookies),
-                  signal: innerSignal,
-                })
-              },
-            }
-          },
+              signal: ctx?.signal,
+            }),
         },
 
         {
