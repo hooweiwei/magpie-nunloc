@@ -34,5 +34,13 @@
       "en": "NunLoc (nun.loc.cc) relay plugin with browser, cookie and API-key sign-in, model discovery, balance and usage."
     },
     "maxConcurrency": 4
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hooweiwei/magpie-nunloc.git"
+  },
+  "homepage": "https://github.com/hooweiwei/magpie-nunloc#readme",
+  "bugs": {
+    "url": "https://github.com/hooweiwei/magpie-nunloc/issues"
   }
 }
