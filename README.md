@@ -22,7 +22,7 @@ magpie plugin add ./nunloc
 或使用 GitHub 仓库地址：
 
 ```text
-hooweiwei/magpie-plugin-nun-loc
+hooweiwei/magpie-nunloc
 ```
 
 ## 登录方式
