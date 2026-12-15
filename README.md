@@ -19,7 +19,13 @@
 magpie plugin add ./nunloc
 ```
 
-或使用 GitHub 仓库地址：
+或从 npm 安装：
+
+```sh
+magpie plugin add magpie-nodeloc
+```
+
+也可以使用 GitHub 仓库地址：
 
 ```text
 hooweiwei/magpie-nunloc

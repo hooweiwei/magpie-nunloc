@@ -1,6 +1,6 @@
 {
-  "name": "magpie-nunloc",
-  "version": "0.1.1",
+  "name": "magpie-nodeloc",
+  "version": "0.2.0",
   "description": "NodeLoc（nun.loc.cc）中转站 Magpie 提供商插件：浏览器 / Cookie / API Key 登录、模型列表、余额与用量",
   "type": "module",
   "main": "./index.mjs",
@@ -19,6 +19,7 @@
     "agent2api-plugin",
     "opencode",
     "opencode-plugin",
+    "nodeloc",
     "nunloc",
     "nun"
   ],
