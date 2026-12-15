@@ -1,4 +1,4 @@
-# NunLoc 中转站 · Magpie 插件
+# NodeLoc 中转站 · Magpie 插件
 
 [nun.loc.cc](https://nun.loc.cc) 中转站的 Magpie 提供商插件。provider id 是 `nunloc`。
 
@@ -29,7 +29,7 @@ hooweiwei/magpie-nunloc
 
 ### 1. 浏览器登录
 
-点击「NunLoc 浏览器登录」，插件会在系统默认浏览器中打开 `https://nun.loc.cc`。完成 NodeLoc / FreeDNS 授权后，按下一节的方法复制 Cookie 并粘贴回来，插件会自动读取或创建 API Key。
+点击「NodeLoc 浏览器登录」，插件会在系统默认浏览器中打开 `https://nun.loc.cc`。完成 NodeLoc / FreeDNS 授权后，按下一节的方法复制 Cookie 并粘贴回来，插件会自动读取或创建 API Key。
 
 ### 2. 网页 Cookie 登录
 

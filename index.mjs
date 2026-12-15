@@ -1,4 +1,4 @@
-// NunLoc（nun.loc.cc）中转站 · Magpie 提供商插件
+// NodeLoc（nun.loc.cc）中转站 · Magpie 提供商插件
 //
 // 登录方式：
 //   1. 浏览器登录（在系统默认浏览器打开，再粘贴网页 Cookie）
@@ -167,7 +167,7 @@ function modelEntry(id, row = {}) {
   }
 }
 
-export const NunLocPlugin = async (input) => {
+export const NodeLocPlugin = async (input) => {
   async function persistAuth(auth, updates) {
     const metadata = { ...(auth?.metadata ?? {}), ...(updates.metadata ?? {}) }
     const next = {
@@ -211,7 +211,7 @@ export const NunLocPlugin = async (input) => {
       refresh: cookie,
       expires: 0,
       ...(current.user.name ? { uid: current.user.name } : {}),
-      name: current.user.name || "NunLoc",
+      name: current.user.name || "NodeLoc",
       accountId: current.user.name || "nunloc",
       metadata: {
         cookie,
@@ -257,7 +257,7 @@ export const NunLocPlugin = async (input) => {
     config: async (cfg) => {
       cfg.provider ??= {}
       cfg.provider[PROVIDER] ??= {
-        name: "NunLoc 中转站",
+        name: "NodeLoc 中转站",
         npm: "@ai-sdk/openai-compatible",
         api: GATEWAY_FALLBACK,
         models: {
@@ -275,19 +275,19 @@ export const NunLocPlugin = async (input) => {
       methods: [
         {
           type: "oauth",
-          label: "NunLoc 浏览器登录（NodeLoc / FreeDNS）",
+          label: "NodeLoc 浏览器登录（FreeDNS 授权）",
           authorize: async (_inputs, ctx) =>
             cookieCodeFlow({
               url: PANEL_SITE,
               instructions:
-                "已在默认浏览器打开 NunLoc 面板。登录后按 F12 → Network → 任意 nun.loc.cc 请求 → Request Headers → Cookie，复制整段粘贴到下面。",
+                "已在默认浏览器打开 NodeLoc 面板。登录后按 F12 → Network → 任意 nun.loc.cc 请求 → Request Headers → Cookie，复制整段粘贴到下面。",
               signal: ctx?.signal,
             }),
         },
 
         {
           type: "oauth",
-          label: "NunLoc 网页 Cookie 登录",
+          label: "NodeLoc 网页 Cookie 登录",
           authorize: async (_inputs, ctx) =>
             cookieCodeFlow({
               url: "",
@@ -299,11 +299,11 @@ export const NunLocPlugin = async (input) => {
 
         {
           type: "api",
-          label: "NunLoc API Key（仅调用，无法查询余额）",
+          label: "NodeLoc API Key（仅调用，无法查询余额）",
           placeholder: "om-... 或 {key,baseUrl}",
           authorize: async (inputs, ctx) => {
             const raw = str(inputs?.key)
-            if (!raw) return { type: "failed", error: "请输入 NunLoc API Key" }
+            if (!raw) return { type: "failed", error: "请输入 NodeLoc API Key" }
             let key = raw
             let baseUrl = GATEWAY_FALLBACK
             if (raw.startsWith("{")) {
@@ -315,14 +315,14 @@ export const NunLocPlugin = async (input) => {
                 return { type: "failed", error: "JSON 格式不正确" }
               }
             }
-            if (!key) return { type: "failed", error: "请输入 NunLoc API Key" }
+            if (!key) return { type: "failed", error: "请输入 NodeLoc API Key" }
             try {
               const res = await fetch(`${baseUrl}/models`, {
                 headers: { authorization: `Bearer ${key}`, accept: "application/json" },
                 signal: ctx?.signal ?? AbortSignal.timeout(10_000),
               })
               if (res.status === 401 || res.status === 403) {
-                return { type: "failed", error: "NunLoc 拒绝了该 API Key，请核对后重试。" }
+                return { type: "failed", error: "NodeLoc 拒绝了该 API Key，请核对后重试。" }
               }
             } catch {}
             return { type: "success", key, metadata: { baseUrl } }
@@ -356,7 +356,7 @@ export const NunLocPlugin = async (input) => {
           async fetch(reqInput, init = {}) {
             if (!key) {
               throw Object.assign(
-                new Error("NunLoc 账号尚未配置 API Key，请重新登录或在面板创建 Key。"),
+                new Error("NodeLoc 账号尚未配置 API Key，请重新登录或在面板创建 Key。"),
                 { status: 401 },
               )
             }
@@ -370,14 +370,14 @@ export const NunLocPlugin = async (input) => {
         if (!cookie) return null
         const res = await panelRequest("/api/me", { cookie })
         if (res.status === 401) {
-          throw Object.assign(new Error("NunLoc 网页会话已过期，请重新登录"), {
+          throw Object.assign(new Error("NodeLoc 网页会话已过期，请重新登录"), {
             signIn: "expired",
           })
         }
         if (!res.ok || !res.data?.user) return null
         const nextCookie = mergeCookies(cookie, res.setCookies)
         const ensured = await ensureKey(res.data, nextCookie)
-        if (!ensured.ok) throw new Error(`读取 NunLoc API Key 失败：${ensured.error}`)
+        if (!ensured.ok) throw new Error(`读取 NodeLoc API Key 失败：${ensured.error}`)
         return {
           access: ensured.me.key.value,
           refresh: nextCookie,
@@ -416,17 +416,17 @@ export const NunLocPlugin = async (input) => {
           signal: AbortSignal.timeout(8000),
         }).catch((error) => ({ ok: false, status: 0, error: String(error?.message ?? error), data: null }))
         if (res.status === 401) {
-          return { signIn: "expired", error: "NunLoc 网页会话已过期，请重新登录", windows: [] }
+          return { signIn: "expired", error: "NodeLoc 网页会话已过期，请重新登录", windows: [] }
         }
         if (!res.ok || !res.data?.user) {
-          return { error: `读取 NunLoc 面板失败：${res.error}`, windows: [] }
+          return { error: `读取 NodeLoc 面板失败：${res.error}`, windows: [] }
         }
         const me = normalizeMe(res.data)
         const windows = []
         if (me.balance !== null) windows.push({ name: "余额", display: `${me.balance} 余额` })
         if (me.used !== null) windows.push({ name: "已用", display: `${me.used} 余额` })
         windows.push({ name: "请求", display: `${me.requests} 次` })
-        return { plan: me.user.name || "NunLoc", windows }
+        return { plan: me.user.name || "NodeLoc", windows }
       },
     },
 

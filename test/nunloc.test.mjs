@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import * as mod from "../index.mjs"
-import { NunLocPlugin, _internal } from "../index.mjs"
+import { NodeLocPlugin, _internal } from "../index.mjs"
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -42,14 +42,14 @@ test("manifest and exports satisfy the Magpie plugin contract", () => {
   assert.equal(pkg.type, "module")
   assert.equal(pkg.main, "./index.mjs")
   assert.equal(pkg.exports["."], "./index.mjs")
-  assert.equal(pkg.magpie.name, "NunLoc 中转站")
+  assert.equal(pkg.magpie.name, "NodeLoc 中转站")
   assert.match(pkg.magpie.icon, /^data:image\/svg\+xml;base64,/)
   assert.ok(pkg.magpie.summary.zh.length > 0)
   assert.ok(pkg.magpie.summary.en.length > 0)
   assert.ok(pkg.files.includes("index.mjs"))
 
   const exportedFns = [...new Set(Object.values(mod).filter((v) => typeof v === "function"))]
-  assert.deepEqual(exportedFns, [NunLocPlugin])
+  assert.deepEqual(exportedFns, [NodeLocPlugin])
 })
 
 test("icon data URI matches icon.svg", () => {
@@ -120,7 +120,7 @@ test("cookie sign-in reads the account and its key", async (t) => {
     throw new Error(`Unexpected fetch: ${u.href}`)
   }
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const res = await runCodeSignIn(plugin.auth.methods[1], "session=abc")
   assert.equal(res.type, "success")
   assert.equal(res.access, "om-key-1")
@@ -150,7 +150,7 @@ test("cookie sign-in creates a key when the account has none", async (t) => {
     throw new Error(`Unexpected fetch: ${u.href}`)
   }
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const res = await runCodeSignIn(plugin.auth.methods[1], "session=abc")
   assert.equal(res.type, "success")
   assert.equal(res.access, "om-created")
@@ -163,14 +163,14 @@ test("cookie sign-in rejects an invalid cookie", async (t) => {
   })
   globalThis.fetch = async () => jsonResponse({ error: "unauthorized" }, 401)
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const res = await runCodeSignIn(plugin.auth.methods[1], "session=bad")
   assert.equal(res.type, "failed")
   assert.match(res.error, /Cookie 无效或已过期/)
 })
 
 test("loader hands the gateway key and base URL to the SDK", async () => {
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const loader = await plugin.auth.loader(async () => ({
     type: "api",
     key: "om-key",
@@ -181,7 +181,7 @@ test("loader hands the gateway key and base URL to the SDK", async () => {
 })
 
 test("loader refuses to send requests without a key", async () => {
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const loader = await plugin.auth.loader(async () => ({ type: "api", key: "" }))
   await assert.rejects(() => loader.fetch("https://example.com"), /尚未配置 API Key/)
 })
@@ -205,7 +205,7 @@ test("usage shows balance, used and requests from the panel", async (t) => {
     throw new Error(`Unexpected fetch: ${u.href}`)
   }
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const usage = await plugin.auth.usage(async () => ({
     type: "oauth",
     access: "om-key",
@@ -226,7 +226,7 @@ test("usage marks an expired panel session", async (t) => {
   })
   globalThis.fetch = async () => jsonResponse({ error: "unauthorized" }, 401)
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const usage = await plugin.auth.usage(async () => ({
     type: "oauth",
     access: "om-key",
@@ -249,7 +249,7 @@ test("models hook maps the gateway's model ids", async (t) => {
     throw new Error(`Unexpected fetch: ${u.href}`)
   }
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const provider = { models: { seed: { id: "seed", name: "Seed" } } }
   const models = await plugin.provider.models(provider, {
     auth: { key: "om-key", metadata: { baseUrl: "https://api.nun.loc.cc/path/v1" } },
@@ -264,7 +264,7 @@ test("API key method accepts a plain key", async (t) => {
   })
   globalThis.fetch = async () => jsonResponse({ data: [] })
 
-  const plugin = await NunLocPlugin(makeMockInput())
+  const plugin = await NodeLocPlugin(makeMockInput())
   const res = await plugin.auth.methods[2].authorize({ key: "om-key" })
   assert.equal(res.type, "success")
   assert.equal(res.key, "om-key")
